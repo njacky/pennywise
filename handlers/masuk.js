@@ -12,9 +12,9 @@ function handleMasuk(bot, msg, user, match) {
 
     // match[1] berisi parameter setelah /masuk
     const paramsStr = match[1] ? match[1].trim() : '';
-    
+
     if (!paramsStr) {
-        bot.sendMessage(chatId, 
+        bot.sendMessage(chatId,
             `❌ <b>Format Salah!</b>\n\n` +
             `Format yang benar:\n<code>/masuk [nominal] [kategori] [dompet] [keterangan]</code>\n\n` +
             `Contoh:\n<code>/masuk 5000000 Gaji BCA Gaji Bulanan</code>`,
@@ -24,9 +24,9 @@ function handleMasuk(bot, msg, user, match) {
     }
 
     // Parsing argument dengan regex pintar (mendukung spasi di keterangan)
-    // Asumsi: [nominal] [kategori] [dompet] [keterangan...]
+    // Asumsi: [nominal] [kategori] [dompet] [keterangan...] 
     const parts = paramsStr.split(/\s+/);
-    
+
     if (parts.length < 3) {
         bot.sendMessage(chatId, '❌ Parameter kurang! Minimal harus ada Nominal, Kategori, dan Dompet.');
         return;
@@ -56,7 +56,7 @@ function handleMasuk(bot, msg, user, match) {
         // Cek apakah dompet ada
         const wallet = getWallet(telegramId, walletName);
         if (!wallet) {
-            bot.sendMessage(chatId, 
+            bot.sendMessage(chatId,
                 `❌ Dompet <b>${walletName}</b> tidak ditemukan!\n` +
                 `Gunakan /dompet list untuk melihat daftar dompetmu.`,
                 { parse_mode: 'HTML' }
