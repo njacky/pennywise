@@ -7,11 +7,16 @@
     "start": "node bot.js",
     "dev": "node --watch bot.js"
   },
-  "keywords": ["telegram", "bot", "finance", "keuangan"],
+  "keywords": [
+    "telegram",
+    "bot",
+    "finance",
+    "keuangan"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "better-sqlite3": "^11.7.0",
+    "better-sqlite3": "^12.9.0",
     "dotenv": "^16.4.7",
     "node-telegram-bot-api": "^0.66.0"
   }
