@@ -25,6 +25,21 @@ const bot = new TelegramBot(token, { polling: true });
 
 console.log('🤡 Pennywise Bot is starting in polling mode...');
 
+// Set bot commands menu
+bot.setMyCommands([
+    { command: 'help', description: 'Tampilkan bantuan dan daftar perintah' },
+    { command: 'masuk', description: 'Catat pemasukan (Cth: /masuk 50000 Gaji BCA)' },
+    { command: 'keluar', description: 'Catat pengeluaran (Cth: /keluar 20000 Makan Gopay)' },
+    { command: 'saldo', description: 'Cek total saldo atau saldo spesifik' },
+    { command: 'laporan', description: 'Ringkasan laporan dan transaksi terakhir' },
+    { command: 'dompet', description: 'Manajemen dompet (/dompet baru | /dompet list)' },
+    { command: 'kategori', description: 'Manajemen kategori (/kategori baru | /kategori list)' },
+    { command: 'budget', description: 'Manajemen anggaran (/budget set | /budget status)' },
+    { command: 'daftar', description: 'Pendaftaran pengguna baru' },
+    { command: 'status_langganan', description: 'Cek masa aktif bot' },
+    { command: 'bayar', description: 'Informasi pembayaran/perpanjangan' }
+]);
+
 // ============================================
 // HANDLERS
 // ============================================
@@ -35,6 +50,11 @@ const { handleMasuk } = require('./handlers/masuk');
 const { handleKeluar } = require('./handlers/keluar');
 const { handleSaldo } = require('./handlers/saldo');
 const { handleHelp } = require('./handlers/help');
+const { handleLaporan } = require('./handlers/laporan');
+const { handleDompet } = require('./handlers/dompet');
+const { handleKategori } = require('./handlers/kategori');
+const { handleBudget } = require('./handlers/budget');
+const { handleLangganan } = require('./handlers/langganan');
 
 // Command: /start
 bot.onText(/\/start/, (msg) => {
@@ -66,6 +86,31 @@ bot.onText(/\/saldo(?:\s+(.+))?/, (msg, match) => {
 bot.onText(/\/(help|bantuan)/, (msg) => {
     // /help bisa diakses tanpa login agar user baru tahu cara pakai
     handleHelp(bot, msg);
+});
+
+// Command: /laporan [opsional: bulan]
+bot.onText(/\/laporan(?:\s+(.+))?/, (msg, match) => {
+    requireAuth(handleLaporan)(bot, msg, match);
+});
+
+// Command: /dompet [baru/list] [opsional: nama]
+bot.onText(/\/dompet(?:\s+(.+))?/, (msg, match) => {
+    requireAuth(handleDompet)(bot, msg, match);
+});
+
+// Command: /kategori [baru/list] [opsional: nama]
+bot.onText(/\/kategori(?:\s+(.+))?/, (msg, match) => {
+    requireAuth(handleKategori)(bot, msg, match);
+});
+
+// Command: /budget [set/status] [opsional: kategori] [opsional: nominal]
+bot.onText(/\/budget(?:\s+(.+))?/, (msg, match) => {
+    requireAuth(handleBudget)(bot, msg, match);
+});
+
+// Command: /status_langganan dan /bayar
+bot.onText(/\/(status_langganan|bayar)/, (msg, match) => {
+    requireAuth(handleLangganan)(bot, msg, match);
 });
 
 // ============================================

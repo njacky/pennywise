@@ -1,6 +1,7 @@
 const { getWallet, addTransaction, getTotalBalance } = require('../db/database');
 const { parseNominal, isValidName, sanitizeText } = require('../utils/validator');
 const { formatRupiah, separator } = require('../utils/formatter');
+const { logToSheet } = require('../utils/googleSheets');
 
 /**
  * Handler untuk command /masuk
@@ -81,6 +82,17 @@ function handleMasuk(bot, msg, user, match) {
             `💼 <b>Total Saldo Kamu:</b> ${formatRupiah(totalSaldo)}`,
             { parse_mode: 'HTML' }
         );
+
+        // Log ke Google Spreadsheet
+        logToSheet({
+            username: msg.from.username || msg.from.first_name || 'Unknown',
+            action: 'Masuk',
+            command: msg.text,
+            amount: amount,
+            category: categoryName,
+            wallet: wallet.name,
+            description: safeDescription
+        });
 
     } catch (error) {
         console.error('Error in /masuk:', error);

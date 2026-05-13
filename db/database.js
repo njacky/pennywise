@@ -83,6 +83,23 @@ function updateWalletBalance(userId, walletName, amount) {
     ).run(amount, userId, walletName);
 }
 
+function updateWallet(userId, oldName, newName) {
+    getDb().prepare(
+        'UPDATE wallets SET name = ? WHERE user_id = ? AND LOWER(name) = LOWER(?)'
+    ).run(newName, userId, oldName);
+    
+    // Update juga di tabel transaksi agar konsisten
+    getDb().prepare(
+        'UPDATE transactions SET wallet = ? WHERE user_id = ? AND LOWER(wallet) = LOWER(?)'
+    ).run(newName, userId, oldName);
+}
+
+function deleteWallet(userId, name) {
+    getDb().prepare(
+        'DELETE FROM wallets WHERE user_id = ? AND LOWER(name) = LOWER(?)'
+    ).run(userId, name);
+}
+
 // ============================================
 // CATEGORY OPERATIONS
 // ============================================
@@ -103,6 +120,28 @@ function getAllCategories(userId) {
     return getDb().prepare(
         'SELECT * FROM categories WHERE user_id = ? ORDER BY name'
     ).all(userId);
+}
+
+function updateCategory(userId, oldName, newName) {
+    getDb().prepare(
+        'UPDATE categories SET name = ? WHERE user_id = ? AND LOWER(name) = LOWER(?)'
+    ).run(newName, userId, oldName);
+    
+    // Update juga di tabel transaksi agar konsisten
+    getDb().prepare(
+        'UPDATE transactions SET category = ? WHERE user_id = ? AND LOWER(category) = LOWER(?)'
+    ).run(newName, userId, oldName);
+    
+    // Update juga di tabel budgets
+    getDb().prepare(
+        'UPDATE budgets SET category = ? WHERE user_id = ? AND LOWER(category) = LOWER(?)'
+    ).run(newName, userId, oldName);
+}
+
+function deleteCategory(userId, name) {
+    getDb().prepare(
+        'DELETE FROM categories WHERE user_id = ? AND LOWER(name) = LOWER(?)'
+    ).run(userId, name);
 }
 
 // ============================================
@@ -172,6 +211,53 @@ function getMonthlyIncome(userId) {
 }
 
 // ============================================
+// BUDGET OPERATIONS
+// ============================================
+
+function setBudget(userId, category, amount) {
+    const month = new Date().toISOString().slice(0, 7); // YYYY-MM
+    getDb().prepare(`
+        INSERT INTO budgets (user_id, category, amount, month)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(user_id, category, month) DO UPDATE SET amount = ?
+    `).run(userId, category, amount, month, amount);
+}
+
+function getBudgetStatus(userId) {
+    const month = new Date().toISOString().slice(0, 7); // YYYY-MM
+    
+    // Get all budgets for this month
+    const budgets = getDb().prepare(
+        'SELECT category, amount FROM budgets WHERE user_id = ? AND month = ?'
+    ).all(userId, month);
+    
+    // Get spending per category for this month
+    const spending = getDb().prepare(`
+        SELECT category, SUM(amount) as spent 
+        FROM transactions 
+        WHERE user_id = ? 
+          AND type = 'keluar' 
+          AND strftime('%Y-%m', created_at) = ?
+        GROUP BY category
+    `).all(userId, month);
+    
+    const spendingMap = {};
+    spending.forEach(s => {
+        spendingMap[s.category.toLowerCase()] = s.spent;
+    });
+    
+    return budgets.map(b => {
+        const spent = spendingMap[b.category.toLowerCase()] || 0;
+        return {
+            category: b.category,
+            budget: b.amount,
+            spent: spent,
+            remaining: b.amount - spent
+        };
+    });
+}
+
+// ============================================
 // EXPORTS
 // ============================================
 
@@ -187,14 +273,21 @@ module.exports = {
     getWallet,
     getAllWallets,
     updateWalletBalance,
+    updateWallet,
+    deleteWallet,
     // Categories
     createCategory,
     getCategory,
     getAllCategories,
+    updateCategory,
+    deleteCategory,
     // Transactions
     addTransaction,
     getRecentTransactions,
     getTotalBalance,
     getMonthlySpending,
     getMonthlyIncome,
+    // Budgets
+    setBudget,
+    getBudgetStatus,
 };

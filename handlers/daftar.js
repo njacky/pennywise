@@ -1,5 +1,6 @@
 const { findUser, createUser, verifyUser, createWallet } = require('../db/database');
 const { startCaptcha, validateCaptcha, hasCaptchaSession } = require('../middleware/captcha');
+const { logToSheet } = require('../utils/googleSheets');
 
 /**
  * Handler untuk command /daftar
@@ -62,6 +63,17 @@ function handleCaptchaAnswer(bot, msg) {
             `👉 Ketik /help untuk melihat cara mencatat transaksi.`,
             { parse_mode: 'HTML' }
         );
+
+        // Log aktivitas login ke Spreadsheet
+        logToSheet({
+            username: msg.from.username || msg.from.first_name || 'Unknown',
+            action: 'Login',
+            command: '/daftar (Verifikasi Berhasil)',
+            amount: '',
+            category: '',
+            wallet: '',
+            description: ''
+        });
     } else if (result === 'wrong') {
         // Jawaban salah, berikan soal baru
         const question = startCaptcha(telegramId);
